@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font:13px/1.4 Inter,-apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#191a25}
+header,.pair,.field{display:flex;align-items:center;justify-content:space-between}
+h1{font-size:16px;margin:0;letter-spacing:-.5px}
+button{border:0;background:#efedff;color:#4632ab;font:inherit;font-weight:600;border-radius:8px;height:32px;cursor:pointer;padding:0 10px}
+button:hover{background:#dfdbff}
+#source{margin:10px 0;font-size:12px;color:#575965;overflow:auto;overflow-wrap:anywhere}
+label{display:block;font-size:12px;font-weight:600}
+.field{margin-top:5px;border:1px solid #dadbe3;border-radius:9px;padding:6px;width:137px;height:40px}
+.field:focus-within{outline:2px solid #604be0}
+input{border:none;background:none;padding:0}
+input[type=color]{width:26px;height:26px;cursor:pointer}
+input::-webkit-color-swatch-wrapper{padding:0}
+input::-webkit-color-swatch{border:1px solid #0002;border-radius:6px}
+input[type=text]{width:88px;font:14px monospace;text-transform:uppercase;outline:none}
+#swap{margin-top:22px;font-size:18px;background:white;color:inherit}
+#ratio{font-size:24px;letter-spacing:-1px;font-weight:700}
+#headline,.actions,#cards{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#headline{margin:10px 0 6px;font-weight:600}
+#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#cards div{height:72px;padding:12px;border-radius:12px;font-size:12px;background:#f4f4fa}
+#cards b{display:flex;align-items:center;justify-content:space-between;font-size:16px;margin-bottom:4px}
+#cards span{font-size:12px;font-weight:600}
+.pass,#cards .pass{color:#086045;background:#e3f8ef}
+.fail,#cards .fail{color:#a22036;background:#ffebee}
+[hidden],#hint:empty{display:none!important}
+#source:empty{display:none}
+.pair{margin-top:14px}
+.token{display:block;width:137px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:#535568;margin-top:4px}
+#swap{margin-top:4px}
+ .sampleRow{margin:14px 0}
+#vision{margin:0 0 8px;padding:0 12px;font:inherit;height:36px}
+#preview{position:relative;overflow:hidden;border-radius:12px;height:110px;isolation:isolate}
+#preview:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #0001;pointer-events:none}
+#scene{position:absolute;inset:-8px;display:grid;place-content:center;gap:5px;text-align:center;font-size:13px}
+#scene strong{font-size:22px;letter-spacing:-.5px}
+#preview[data-mode=mono] #scene{filter:grayscale(100%)}
+#preview[data-mode=blur] #scene{filter:blur(2.4px)}
+#preview[data-mode=contrast] #scene{filter:contrast(.52)}
+#preview[data-mode=contrast]:after{background:rgba(255,255,255,.32)}
+#preview:is([data-mode=tunnel],[data-mode=center]){cursor:crosshair}
+#preview[data-mode=tunnel]:after{background:radial-gradient(ellipse 130px 70px at var(--x,50%) var(--y,50%),transparent 24%,#0009 63%,#000 100%)}
+#preview[data-mode=center]:after{background:radial-gradient(ellipse 93px 52px at var(--x,50%) var(--y,50%),#101014 15%,#101014e6 40%,transparent 100%)}
+details{position:relative}
+summary,.option{display:flex;align-items:center;gap:6px;padding:0 12px;width:100%;height:40px;font:inherit;font-weight:550;color:inherit;background:white;cursor:pointer}
+summary{border:1px solid #dadbe3;border-radius:9px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";width:6px;height:6px;border:solid #555768;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 3px 0 7px}
+details[open] summary:after{transform:rotate(225deg);margin-top:3px}
+#options{position:absolute;top:calc(100% + 4px);width:100%;z-index:2;max-height:220px;overflow:auto;border-radius:10px;background:white;border:1px solid #dadbe3;box-shadow:0 6px 22px #191a2524;padding:4px}
+.option{padding:0 8px;text-align:left}
+.option:hover,.option[aria-current=true]{background:#f1efff}
+.layerName{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{border-radius:6px;padding:3px 6px;font-size:11px;font-weight:650;background-color:#f1f1f6}
+.tag.pass{background:#e3f8ef}
+.tag.fail{background:#ffebee}
+:focus-visible{outline:2px solid #604be0;outline-offset:-2px}
+
+.actions button{flex:1;padding:0 4px;font-size:12px}
+#target{width:76px;margin:0;padding:0 12px;appearance:none;background:linear-gradient(45deg,transparent 50%,#525269 50%) right 15px center/5px 5px no-repeat,linear-gradient(135deg,#525269 50%,transparent 50%) right 10px center/5px 5px no-repeat}
+#apply{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;background:#5035bd;color:white}
+button:disabled{opacity:.55;cursor:default}
+#hint{font-size:12px;margin:8px 0;overflow-wrap:anywhere}
+#audit{margin-top:10px;font-size:12px}
+select{width:100%;height:32px;margin-top:5px;background:white;border:1px solid #dadbe3;border-radius:7px}
+
+</style>
+<header><h1>Контраст · WCAG 2.2</h1></header>
+<div id="audit" hidden><details id="layers"><summary id="chosen"></summary><div id="options"></div></details></div>
+<div id="headline"><span id="category" title="Крупный текст от 24 px или от 18,67 px жирным"></span><span id="ratio"></span></div>
+<div id="cards" aria-live="polite"><div id="aa"></div><div id="aaa"></div></div>
+
+<div id="source" role="status"></div>
+<div class="pair">
+<div><label for="a">Текст</label><div class="field"><input type="color" id="ca" aria-label="Цвет текста"><input type="text" id="a" maxlength="7" placeholder="#000000"></div><span class="token" id="tokena"></span></div>
+<button id="swap" aria-label="Поменять цвета местами">⇄</button>
+<div><label for="b">Фон</label><div class="field"><input type="color" id="cb" aria-label="Цвет фона" value="#ffffff"><input type="text" id="b" maxlength="7" placeholder="#FFFFFF"></div><span class="token" id="tokenb"></span></div>
+</div>
+<div class="sampleRow">
+<select id="vision" aria-label="Симуляция зрения" title="Приблизительная симуляция. Оценка WCAG не меняется.">
+<option value="normal">Обычное зрение</option>
+<option value="mono">Монохромное зрение</option>
+<option value="blur">Размытое зрение</option>
+<option value="contrast">Сниженная контрастность</option>
+<optgroup label="Ограниченное поле зрения">
+<option value="tunnel">Туннельное зрение</option>
+<option value="center">Потеря центрального зрения</option>
+</optgroup>
+</select>
+<div id="preview"><div id="scene"><strong>Аа · Пример текста</strong><span>Проверьте, как читается эта строка</span></div></div>
+</div>
+<div class="actions">
+<select id="target" aria-label="Целевой уровень"><option>AA</option><option>AAA</option></select>
+<button id="fixa">Исправить текст</button><button id="fixb">Исправить фон</button>
+</div>
+<div id="hint" role="status"></div>
+<button id="apply" hidden>Применить</button>
+<script>
+const el = id => document.getElementById(id)
+const send = pluginMessage => parent.postMessage({pluginMessage}, '*')
+const names = ['a','b']
+let current, pending
+const hex = c => '#' + [c.r,c.g,c.b].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('').toUpperCase()
+let colors = {}
+const picker = el('layers')
+function layerLabel(container,row){
+  const name = document.createElement('span')
+  name.className = 'layerName'
+  name.textContent = row.name
+  container.title = row.name
+  container.replaceChildren(name)
+  for(const [i,level] of ['AA','AAA'].entries()){
+    const badge = document.createElement('span')
+    const pass = row.passes?.[i]
+    badge.className = 'tag'+(row.error ? '' : pass ? ' pass' : ' fail')
+    badge.textContent = level+(row.error ? ' —' : pass ? ' ✓' : ' ✕')
+    badge.setAttribute('aria-label',level+(row.error ? ' без оценки' : pass ? ' пройден' : ' не пройден'))
+    container.append(badge)
+  }
+}
+function populate(rows,index){
+  const list = el('options')
+  list.replaceChildren()
+  function choose(i){
+    list.querySelector('[aria-current]')?.removeAttribute('aria-current')
+    list.children[i].setAttribute('aria-current','true')
+    layerLabel(el('chosen'),rows[i])
+    picker.open = false
+    show(rows[i])
+  }
+  rows.forEach((row,i)=>{
+    const button = document.createElement('button')
+    button.className = 'option'
+    layerLabel(button,row)
+    button.onclick = ()=>{ choose(i); el('chosen').focus() }
+    list.append(button)
+  })
+  choose(index)
+}
+picker.ontoggle = ()=>{
+  if(picker.open) el('options').querySelector('[aria-current]')?.focus()
+}
+picker.onkeydown = e=>{
+  if(e.key==='Escape'){
+    picker.open=false
+    el('chosen').focus()
+  }
+  if(e.key==='ArrowDown' || e.key==='ArrowUp'){
+    e.preventDefault()
+    if(!picker.open) picker.open=true
+    else (e.key==='ArrowDown' ? e.target.nextElementSibling : e.target.previousElementSibling)?.focus()
+  }
+}
+for(const event of ['pointerdown','focusin']) document.addEventListener(event,e=>{
+  if(!picker.contains(e.target)) picker.open=false
+})
+const ratio = n => (Math.floor(n*100)/100).toFixed(2)+' : 1'
+let sample
+function preview(data){
+  sample = data
+  const mode = el('vision').value
+  el('preview').dataset.mode = mode
+  el('scene').style.background = data.error ? '#f4f4fa' : hex(data.b)
+  el('scene').style.color = data.error ? '#757681' : hex(data.a)
+}
+const frame = el('preview')
+frame.onpointermove = e=>{
+  if(!['tunnel','center'].includes(frame.dataset.mode)) return
+  const bounds = frame.getBoundingClientRect()
+  frame.style.setProperty('--x',(e.clientX-bounds.left)+'px')
+  frame.style.setProperty('--y',(e.clientY-bounds.top)+'px')
+}
+frame.onpointerleave = ()=>{
+  frame.style.removeProperty('--x')
+  frame.style.removeProperty('--y')
+}
+el('vision').onchange = ()=>{ if(sample) preview(sample) }
+function resetFix(){
+  pending = null
+  el('apply').hidden = true
+  preview(current)
+  const ok = !current.error && current[current.category || 'normal'][el('target').selectedIndex]
+  for(const id of names) el('fix'+id).disabled = !!current.error || ok
+  el('hint').textContent = ''
+}
+function render(data) {
+  current = data
+  const large = data.category==='large'
+  const limits = large ? [3,4.5] : [4.5,7]
+  el('category').textContent = data.error ? 'Нет оценки' : large ? 'Крупный текст' : 'Обычный текст'
+  const source = el('source')
+  source.textContent = data.error || ''
+  for(const id of names) el('token'+id).textContent = ''
+  if(data.id) send({type:'labels',id:data.id})
+  el('ratio').textContent = data.error ? '—' : ratio(data.ratio)
+  const results = data.error ? [] : data[data.category || 'normal']
+  for(const [i,id] of ['aa','aaa'].entries()){
+    const card = el(id)
+    const title = document.createElement('b')
+    card.className = data.error ? '' : results[i] ? 'pass' : 'fail'
+    const state = document.createElement('span')
+    state.textContent = data.error ? '—' : results[i] ? '✓ Пройден' : '✕ Не пройден'
+    title.append(id.toUpperCase(),state)
+    card.replaceChildren(title,'Минимум '+limits[i]+':1')
+  }
+  el('target').selectedIndex = results[0] && !results[1] ? 1 : 0
+  resetFix()
+}
+el('target').onchange = resetFix
+for(const side of names) el('fix'+side).onclick = ()=>{
+  resetFix()
+  pending = {side,id:current.id,aaa:el('target').selectedIndex===1}
+  send({...pending,type:'preview'})
+}
+el('apply').onclick = ()=>{
+  if(pending) send({...pending,type:'apply'})
+  resetFix()
+}
+function proposal(data){
+  if(data.id!==current.id) return
+  if(data.issue){
+    resetFix()
+    el('hint').textContent = data.issue
+    return
+  }
+  if(!pending || pending.side!==data.side || pending.aaa!==data.aaa) return
+  const p = data.proposal
+  preview(p)
+  el('hint').textContent = p.token+' · '+hex(p.original)+' → '+hex(p.color)+' · '+ratio(p.ratio)+
+    (data.layer!==undefined && data.side==='b' ? ' · Фон изменится для всего слоя.' : '')
+  el('apply').textContent = data.layer===undefined ? 'Применить в палитре' :
+    'Применить '+(data.side==='a'?'к тексту':'к фону')+' · '+data.layer
+  el('apply').hidden = false
+}
+function manual(){
+  el('audit').hidden = true
+  if(colors.a && colors.b) send({type:'manual',...colors})
+  else render({error:'Введите оба цвета в формате #RRGGBB.'})
+}
+function setFields(){
+  for(const id of names){
+    el(id).value = colors[id] ? hex(colors[id]) : ''
+    el('c'+id).value = el(id).value || (id==='a'?'#000000':'#ffffff')
+  }
+}
+for(const id of names){
+  el('c'+id).oninput = e => {
+    el(id).value = e.target.value
+    el(id).oninput()
+  }
+  el(id).oninput = () => {
+    const value = el(id).value.trim().replace(/^#/,'')
+    colors[id] = null
+    if(/^[a-f0-9]{6}$/i.test(value)){
+      const [r,g,b] = value.match(/../g).map(x=>parseInt(x,16)/255)
+      colors[id] = {r,g,b}
+      el('c'+id).value = '#'+value
+    }
+    manual()
+  }
+}
+el('swap').onclick = () => {
+  colors = {a:colors.b,b:colors.a}
+  setFields()
+  manual()
+}
+function show(data){
+  if(data.source !== 'Ручной ввод'){
+    colors = data.error ? {a:{r:0,g:0,b:0},b:{r:1,g:1,b:1}} : {a:data.a,b:data.b}
+    setFields()
+  } else {
+    if(!colors.a || !colors.b) return
+    const changed = names.some(id=>hex(colors[id])!==hex(data[id]))
+    colors = {a:data.a,b:data.b}
+    if(changed) setFields()
+  }
+  render(data)
+}
+window.onmessage = e => {
+  const data = e.data.pluginMessage
+  if(!data) return
+  if(data.labels){
+    if(current?.id===data.id) names.forEach((id,i)=>{
+      const token = el('token'+id)
+      token.title = token.textContent = data.labels[i]
+    })
+    return
+  }
+  if(data.proposal || data.issue) return proposal(data)
+  const rows = data.rows
+  picker.open = false
+  el('audit').hidden = !rows || rows.length<2
+  if(!rows) return show(data)
+  if(rows.length===1) return show(rows[0])
+  const first = rows.findIndex(r=>r.passes && !r.passes[0])
+  populate(rows,first>=0 ? first : Math.max(0,rows.findIndex(r=>r.error || !r.passes[1])))
+}
+
+new ResizeObserver(()=>send({type:'resize',height:Math.ceil(document.body.getBoundingClientRect().height)})).observe(document.body)
+send({type:'inspect'})
+</script>
+</html>
