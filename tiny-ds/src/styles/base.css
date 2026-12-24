@@ -1,0 +1,8 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--products-color-text-primary);
+  background: var(--products-color-surface-tertiary);
+  accent-color: var(--products-color-primary-dark);
+}

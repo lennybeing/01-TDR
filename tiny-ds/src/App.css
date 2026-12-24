@@ -1,0 +1,18 @@
+main { width: min(760px, 90%); margin: 6vh auto; }
+header, footer { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+strong { font-size: 22px; letter-spacing: -.05em; }
+strong::before { content: '✳'; margin-right: 8px; color: var(--products-color-primary-dark); }
+select, section { background: var(--products-color-surface-primary); border-radius: 22px; }
+select { font: inherit; padding: 9px 14px; border: 1px solid var(--products-color-border-primary); }
+h1 { font-size: clamp(40px, 7vw, 64px); letter-spacing: -.06em; margin: 8vh 0 20px; }
+section { padding: 10px; }
+.preview {
+  display: grid;
+  place-items: center;
+  min-height: 36vh;
+  border-radius: 15px;
+  background: radial-gradient(var(--products-color-border-primary) 1px, transparent 1px) center / 18px 18px,
+    var(--products-color-surface-secondary);
+}
+footer { padding: 18px 14px 8px; font-size: 14px; }
+input { width: 17px; height: 17px; vertical-align: middle; }

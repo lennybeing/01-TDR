@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:18px;display:flex;flex-direction:column;height:100vh;gap:14px;font:12px/1.5 Inter,system-ui,sans-serif;background:var(--figma-color-bg,#fff);color:var(--figma-color-text,#202124)}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:16px;letter-spacing:-.3px;margin:0 0 3px}
+#summary,label{color:var(--figma-color-text-secondary,#62666a)}
+button{border:0;border-radius:7px;font:600 12px system-ui;cursor:pointer;padding:10px 16px;background:var(--figma-color-bg-secondary,#eee);color:inherit}
+button:disabled{opacity:.5;cursor:default}
+button:enabled:hover{filter:brightness(.93)}
+#copy{background:var(--figma-color-bg-brand,#0865dc);color:var(--figma-color-text-onbrand,#fff);min-width:146px}
+section{display:flex;flex:1;min-height:0;flex-direction:column;gap:6px}
+textarea{flex:1;resize:none;width:100%;border-radius:8px;padding:12px;white-space:pre;overflow:auto;font:12px/1.65 ui-monospace,Menlo,monospace;background:var(--figma-color-bg-secondary,#f6f7fa);color:inherit;border:1px solid var(--figma-color-border,#ddd)}
+#warnings{max-height:110px;overflow:auto;padding:8px 10px;background:var(--figma-color-bg-warning-tertiary,#fff2cc);color:var(--figma-color-text-warning,#734200);border-radius:6px;overflow-wrap:anywhere}
+summary{cursor:pointer}
+#overview{border:1px solid var(--figma-color-border,#ddd);border-radius:8px;overflow:hidden;flex:none}
+#overview summary{padding:8px 11px;font-weight:600}
+#rows{overflow:auto;max-height:142px;padding:0 11px}
+.collection{border-top:1px solid var(--figma-color-border,#ddd);padding:8px 0;overflow-wrap:anywhere}
+.collection label{display:flex;align-items:center;gap:7px;color:inherit;cursor:pointer}
+.collection input{margin:0;width:15px;height:15px;accent-color:var(--figma-color-bg-brand,#0865dc);flex:none;cursor:pointer}
+.collection .modes,.collection .tags{margin-left:22px}
+.collection:has(input:not(:checked)) .tags{opacity:.65}
+.modes{margin-top:2px;color:var(--figma-color-text-secondary,#62666a)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.tags span{padding:2px 6px;background:var(--figma-color-bg-secondary,#f2f3f5);border-radius:4px;font-size:11px}
+.tags b{margin-left:5px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--figma-color-text-secondary,#62666a)}
+textarea{min-height:0}
+#status{overflow-wrap:anywhere;max-height:72px;overflow:auto}
+nav{display:flex;gap:2px;background:var(--figma-color-bg-secondary,#eee);border-radius:9px;padding:3px}
+nav button{flex:auto;padding:8px 4px;font-size:11px;background:transparent;white-space:nowrap}
+nav button[aria-pressed=true]{background:var(--figma-color-bg,#fff);color:var(--figma-color-text-brand,#075fc8);box-shadow:0 1px 3px #0002}
+</style>
+<header><div><h1>Цветовые переменные</h1><div id="summary">Подключаемся к Figma…</div></div>
+<button id="refresh" disabled>Обновить</button></header>
+<details id="overview" open hidden><summary>Состав экспорта</summary><div id="rows"></div></details>
+<details id="warnings" hidden><summary></summary><div id="issues"></div></details>
+<nav aria-label="Формат экспорта">
+<button id="web" aria-pressed="true">Web</button>
+<button id="views">Android Views</button>
+<button id="compose">Compose</button>
+<button id="uikit">UIKit</button>
+<button id="swiftui">SwiftUI</button>
+</nav>
+<section><label id="filename" for="css">colors.css · Web</label>
+<textarea readonly spellcheck="false" id="css" wrap="off"></textarea></section>
+<footer><span id="status" role="status"></span><button id="copy" disabled>Скопировать</button></footer>
+<script>
+const el = id => document.getElementById(id)
+const css = el('css'), copy = el('copy'), refresh = el('refresh'), note = el('status')
+const details = el('warnings')
+const excluded = new Set()
+function showOverview(items) {
+  const rows = el('rows')
+  rows.textContent = ''
+  el('overview').hidden = !items.length
+  for (const item of items) {
+    const row = document.createElement('div')
+    row.className = 'collection'
+    const title = document.createElement('strong')
+    title.textContent = item.name + ' · цветов: ' + item.count
+    const label = document.createElement('label')
+    const check = document.createElement('input')
+    check.type = 'checkbox'
+    check.checked = item.included
+    check.onchange = () => {
+      if (check.checked) excluded.delete(item.id)
+      else excluded.add(item.id)
+      snapshot = null
+      css.value = note.textContent = ''
+      copy.disabled = details.hidden = true
+      el('summary').textContent = 'Обновляем состав…'
+      watch()
+      parent.postMessage({pluginMessage:{type:'select',requestId:++requestId,excluded:[...excluded]}}, '*')
+    }
+    label.append(check)
+    label.append(title)
+    row.append(label)
+    const modes = document.createElement('div')
+    modes.className = 'modes'
+    modes.textContent = 'Режимы (' + item.modes.length + ') · ' + item.modes.join(', ')
+    row.append(modes)
+    const tags = document.createElement('div')
+    tags.className = 'tags'
+    const groups = item.groups.slice()
+    if (item.opacityCount) groups.push({name:'Зависимости непрозрачности',count:item.opacityCount})
+    for (const group of groups) {
+      const tag = document.createElement('span')
+      tag.textContent = group.name
+      const count = document.createElement('b')
+      count.textContent = group.count
+      tag.append(count)
+      tags.append(tag)
+    }
+    row.append(tags)
+    rows.append(row)
+  }
+}
+let requestId = 0, timer
+function watch() {
+  clearTimeout(timer)
+  timer = setTimeout(() => {
+    note.textContent = 'Ответ задерживается. Можно подождать или нажать «Обновить».'
+    refresh.disabled = false
+  }, 10000)
+}
+refresh.onclick = () => {
+  watch()
+  refresh.disabled = copy.disabled = details.hidden = true
+  snapshot = null
+  showOverview([])
+  css.value = note.textContent = ''
+  el('summary').textContent = 'Подключаемся к Figma…'
+  parent.postMessage({pluginMessage:{type:'refresh',requestId:++requestId,excluded:[...excluded]}}, '*')
+}
+window.onmessage = event => {
+  const data = event.data && event.data.pluginMessage
+  if (!data || data.requestId !== requestId) return
+  if (data.progress) {
+    el('summary').textContent = data.progress
+    watch()
+    return
+  }
+  clearTimeout(timer)
+  refresh.disabled = false
+  snapshot = data
+  renderFormat()
+  if (!data.filtered) showOverview(data.overview || [])
+  el('summary').textContent = data.error ? 'Ошибка чтения' : 'Цветов: ' + data.count + ' · Коллекций: ' + data.collections
+}
+const formats = {
+  web:'colors.css · Web',
+  views:'colors.xml · Android Views · res/values',
+  compose:'TdrColors.kt · Android Jetpack Compose',
+  uikit:'TdrUIColors.swift · iOS UIKit',
+  swiftui:'TdrColors.swift · iOS SwiftUI'
+}
+let snapshot, selected = 'web'
+function renderFormat() {
+  el('filename').textContent = formats[selected]
+  for (const id of Object.keys(formats)) el(id).ariaPressed = String(id === selected)
+  if (!snapshot) return
+  const data = snapshot
+  css.value = data[selected === 'web' ? 'css' : selected] || ''
+  css.scrollTop = css.scrollLeft = 0
+  copy.disabled = !css.value
+  const emptySelection = data.overview && data.overview.length && !data.collections
+  note.textContent = data.error || (emptySelection ? 'Выберите хотя бы одну коллекцию.' : !css.value ? (data.collections ? 'Нет доступных цветов для экспорта.' : 'В файле нет локальных цветов.') :
+    selected === 'views' ? 'Прозрачность рассчитана в ARGB' : '')
+  const issues = [...(data.warnings || []), ...(selected === 'web' ? [] : data.nativeWarnings || [])]
+  details.hidden = !issues.length
+  details.open = false
+  details.querySelector('summary').textContent = 'Предупреждения: ' + issues.length
+  el('issues').innerText = issues.join('\n')
+}
+for (const id of Object.keys(formats)) el(id).onclick = () => {
+  selected = id
+  renderFormat()
+}
+copy.onclick = async () => {
+  const format = selected, version = requestId
+  copy.disabled = refresh.disabled = true
+  let ok = false
+  try {
+    css.focus()
+    css.select()
+    try { ok = document.execCommand('copy') } catch {}
+    if (!ok && navigator.clipboard) {
+      await navigator.clipboard.writeText(css.value)
+      ok = true
+    }
+  } catch {} finally {
+    if (version === requestId && format === selected) note.textContent = ok ? (selected === 'web' ? 'CSS скопирован' : 'Код скопирован') : 'Текст выделен. Нажмите ⌘C или Ctrl+C.'
+    copy.disabled = !css.value
+    refresh.disabled = false
+  }
+}
+refresh.onclick()
+</script>
+</html>

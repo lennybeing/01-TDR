@@ -1,0 +1,19 @@
+.button {
+  background: var(--products-color-primary-dark);
+  color: var(--products-color-text-inverted);
+  border: none;
+  border-radius: 14px;
+  min-height: 52px;
+  padding: 14px 30px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.button:hover:enabled { filter: brightness(.91); }
+.button:active:enabled { transform: translateY(2px); }
+.button:focus-visible { outline: 3px solid var(--products-color-text-primary); outline-offset: 4px; }
+.button:disabled {
+  cursor: default;
+  background: var(--products-color-surface-disabled);
+  color: var(--products-color-text-secondary);
+}
